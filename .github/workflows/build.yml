@@ -1,0 +1,34 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android project banao
+        run: |
+          mkdir -p www
+          cp index.html www/
+          npm install
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          # Google ki TEST AdMob App ID. Release se pehle apni ID daalein.
+          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n    </application>#' $M
+          sed -i 's#android:exported="true"#android:exported="true" android:screenOrientation="portrait"#' $M
+      - name: APK build karo
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: turbo-race-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
