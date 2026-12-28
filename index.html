@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Turbo Race</title>
+<style>
+html,body{margin:0;height:100%;background:#111827;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{display:flex;justify-content:center;align-items:center}
+#box{position:relative;width:min(100vw,62.5vh);aspect-ratio:5/8}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;background:#000a;text-align:center;padding:20px}
+#over[hidden]{display:none}
+h1{margin:0;font-size:2.4rem;color:#facc15}
+button{font:700 1.2rem system-ui;padding:14px 36px;border:0;border-radius:12px;background:#ef4444;color:#fff}
+</style>
+</head>
+<body>
+<div id="box">
+  <canvas id="c" width="400" height="640"></canvas>
+  <div id="over">
+    <h1>Turbo Race</h1>
+    <div id="msg">Left ya right tap karke gaadi bachao</div>
+    <button id="start">Start</button>
+  </div>
+</div>
+<script>
+// ===== Ads (sirf Android app me chalte hain) =====
+// Ye Google ki TEST ID hai. Release se pehle apni AdMob ID daalein.
+const AD_ID = 'ca-app-pub-3940256099942544/1033173712';
+const AdMob = window.Capacitor?.Plugins?.AdMob;
+let adReady = false, crashes = 0;
+async function loadAd(){
+  try{ await AdMob.prepareInterstitial({adId:AD_ID}); adReady = true; }catch(e){}
+}
+if (AdMob) AdMob.initialize().then(loadAd).catch(()=>{});
+async function maybeShowAd(){           // har 3rd crash ke baad ek ad
+  if (++crashes % 3 || !adReady) return;
+  adReady = false;
+  try{ await AdMob.showInterstitial(); }catch(e){}
+  loadAd();
+}
+
+// ===== Game =====
+const $ = id => document.getElementById(id);
+const g = $('c').getContext('2d');
+const LANES = [80,160,240,320];
+let lane, x, cars, score, speed, offset, gap, best = 0, running = false, last = 0;
+try{ best = +localStorage.getItem('best') || 0 }catch(e){}
+
+function reset(){ lane=1; x=LANES[1]; cars=[]; score=0; speed=300; offset=0; gap=0; }
+
+function car(cx,y,color){
+  g.fillStyle='#000';
+  for (const dx of [-27,19]) for (const dy of [10,62]) g.fillRect(cx+dx,y+dy,8,20);
+  g.fillStyle=color; g.beginPath(); g.roundRect?g.roundRect(cx-22,y,44,92,12):g.rect(cx-22,y,44,92); g.fill();
+  g.fillStyle='#bae6fd'; g.fillRect(cx-16,y+22,32,16); g.fillRect(cx-16,y+62,32,11);
+}
+
+function draw(){
+  g.fillStyle='#166534'; g.fillRect(0,0,400,640);
+  g.fillStyle='#374151'; g.fillRect(40,0,320,640);
+  g.fillStyle='#fff';
+  for (const lx of [120,200,280]) for (let y=offset-80;y<640;y+=80) g.fillRect(lx-3,y,6,40);
+  cars.forEach(c=>car(LANES[c.l],c.y,c.color));
+  car(x,520,'#ef4444');
+  g.fillStyle='#fff'; g.font='bold 22px system-ui';
+  g.fillText('Score '+Math.floor(score),50,32);
+  g.textAlign='right'; g.fillText('Best '+best,350,32); g.textAlign='left';
+}
+
+function end(){
+  running=false;
+  const s=Math.floor(score);
+  if (s>best){ best=s; try{localStorage.setItem('best',best)}catch(e){} }
+  $('msg').textContent='Crash! Score: '+s;
+  $('start').textContent='Phir se khelo';
+  $('over').hidden=false;
+  draw(); maybeShowAd();
+}
+
+function loop(t){
+  if (!running) return;
+  const dt=Math.min((t-last)/1000,0.05); last=t;
+  speed=Math.min(speed+8*dt,650);
+  score+=dt*10; offset=(offset+speed*dt)%80; gap-=speed*dt;
+  if (gap<=0){
+    cars.push({l:Math.random()*4|0, y:-100, color:['#3b82f6','#facc15','#a855f7','#f97316'][Math.random()*4|0]});
+    gap=260;
+  }
+  cars.forEach(c=>c.y+=speed*dt);
+  cars=cars.filter(c=>c.y<660);
+  x+=(LANES[lane]-x)*Math.min(1,dt*15);
+  if (cars.some(c=>Math.abs(LANES[c.l]-x)<42 && c.y+88>520 && c.y<608)) return end();
+  draw(); requestAnimationFrame(loop);
+}
+
+const move = d => { if (running) lane=Math.max(0,Math.min(3,lane+d)); };
+$('start').onclick=()=>{ reset(); running=true; $('over').hidden=true; last=performance.now(); requestAnimationFrame(loop); };
+$('c').onpointerdown=e=>{ const r=$('c').getBoundingClientRect(); move(e.clientX<r.left+r.width/2?-1:1); };
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft')move(-1); if(e.key==='ArrowRight')move(1); });
+reset(); draw();
+</script>
+</body>
+</html>
