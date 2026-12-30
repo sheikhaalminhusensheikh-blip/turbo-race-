@@ -1,0 +1,12 @@
+Create a mobile car racing game called "Turbo Race" using 3 separate files: index.html, style.css and game.js. Use only HTML5 Canvas and plain JavaScript, no external libraries or images.
+
+- Portrait screen, 3D-style highway with sky, mountains and 3 lanes
+- Player sports car with 4 color choices
+- Traffic cars coming from the distance; a crash ends the game
+- Collectible coins, score and saved best score
+- Touch buttons: Left, Right, Brake, Nitro (keyboard arrows too)
+- Nitro bar and speedometer
+- Police car chases the player when driving too slowly
+- Start screen and "Play Again" screen in Hindi
+- Smooth gameplay on low-end Android phones
+- Original car designs, no real brand names or logos
